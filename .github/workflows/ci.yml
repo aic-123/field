@@ -19,7 +19,11 @@ permissions:
 jobs:
   # ── 不带语料：机制层 + 会显式跳过的那六条 ────────────────────────────
   mechanism:
-    runs-on: ubuntu-latest
+    # runner 固定 ubuntu-22.04，不用 ubuntu-latest：latest 已经滚到 26.04，
+    # 而 setup-python 的版本清单里没有 26.04 上的 3.9 二进制
+    # （"The version '3.9' with architecture 'x64' was not found for Ubuntu 26.04"）。
+    # 3.9 是本仓库声明的下限，那跑它的机器就得是它还活着的那版 LTS。
+    runs-on: ubuntu-22.04
     strategy:
       fail-fast: false
       matrix:
@@ -63,11 +67,15 @@ jobs:
       # 语料钉住一个 ref —— 不钉的话，上游一改节点，这里的数字就全变了，
       # 而"结论只对这张图负责"这句话就没人守得住。
       # 换 ref 时，报告里的数字要一起重跑并更新（见 CONTRIBUTING.md）。
+      #
+      # ⚠️ 必须写**完整 40 位 sha**。写短 sha（如 1c1b62a）时 checkout@v4 认不出
+      # 它是 commit，会当成分支名去 fetch `+refs/heads/1c1b62a*`，匹配不到就
+      # 三次重试后失败 —— 哪怕那个 sha 正是 master 的 HEAD。
       - name: 取语料（钉住 ref）
         uses: actions/checkout@v4
         with:
           repository: aic-123/rl-scaffold
-          ref: 1c1b62a
+          ref: 1c1b62aed3f420953a304a2fa031656ee3fc0391
           path: rl-scaffold
 
       # 产物检查是门禁。`--product-only` 让退出码**不背上游数据检查**——
