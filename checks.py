@@ -667,10 +667,11 @@ def test_bd16_fires_on_a_direct_write() -> tuple[bool, str]:
     """防空转：种一个直接 `write_text` 的探针进去，这条必须抓到。"""
     tmp = ROOT / "_tmp_probe_bd16.py"
     try:
-        tmp.write_text(
-            'import paths\n'
-            'paths.report("x.md").write_text("a\\n", encoding="utf-8")\n',
-            encoding="utf-8", newline="\n")
+        # 这里也用 open(...)+write：write_text 的 newline= 是 3.10+ 参数，
+        # 3.9 下限上这条检查自己就会 TypeError（它验的是"抓得到"，不是"能写"）。
+        with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+            f.write('import paths\n'
+                    'paths.report("x.md").write_text("a\\n", encoding="utf-8")\n')
         ok, why = bd16_reports_go_through_one_writer()
         if ok is not False:
             return False, f"种入的直接 write_text 没被抓到（返回 {ok!r}）"
