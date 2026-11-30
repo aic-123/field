@@ -54,7 +54,12 @@ def write(name: str, text: str) -> Path:
     CI 那条「报告与代码同步」的检查从此每次假红。
     """
     p = report(name)
-    p.write_text(text, encoding="utf-8", newline="\n")
+    # 用 open(...)+write 而不是 Path.write_text：后者的 `newline=` 参数是
+    # Python 3.10 才加的，在 3.9 上直接 TypeError，而 ci.yml 的 matrix 明确
+    # 把 3.9 当下限跑。语义不变 —— `newline="\n"` 本来就是"不转换"，
+    # 任何平台都写成 LF，Windows 上也不会退化成 CRLF。
+    with open(p, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
     return p
 
 
